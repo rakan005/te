@@ -1,0 +1,8 @@
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+*.zip
+*.log
+node_modules/
