@@ -1,0 +1,11 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^(database|bin)(/|$) - [R=404,L,NC]
+</IfModule>
+<FilesMatch "(?i)^(config|functions|header|footer)\.php$">
+Require all denied
+</FilesMatch>
+<FilesMatch "(?i)(\.sql|\.md|\.txt|\.sh|\.log|\.env.*|Dockerfile)$">
+Require all denied
+</FilesMatch>

@@ -1,17 +1,37 @@
 <?php
-// Chapter 4 Part 2: connect to MySQL using mysqli_connect().
-// Set your local XAMPP username and password here.
-$host = "localhost";
-$username = "root";
-$password = "";
-$database = "campus_workshop_db";
+// Database config for XAMPP or Railway. Keep passwords in environment variables.
+$production = getenv('RAILWAY_ENVIRONMENT_NAME') !== false || getenv('APP_ENV') === 'production';
+$host = getenv('MYSQLHOST') ?: (getenv('DB_HOST') ?: 'localhost');
+$username = getenv('MYSQLUSER') ?: (getenv('DB_USER') ?: 'root');
+$password = getenv('MYSQLPASSWORD');
+if ($password === false) { $password = getenv('DB_PASSWORD'); }
+if ($password === false) { $password = ''; }
+$database = getenv('MYSQLDATABASE') ?: (getenv('DB_NAME') ?: 'campus_workshop_db');
+$port = (int)(getenv('MYSQLPORT') ?: (getenv('DB_PORT') ?: 3306));
 
-$conn = mysqli_connect($host, $username, $password, $database);
-if (!$conn) {
-    die("Database connection failed. Start MySQL and check config.php.");
+if ($production && !getenv('MYSQLHOST') && !getenv('DB_HOST')) {
+    http_response_code(503);
+    exit('Database connection is not configured.');
 }
-mysqli_set_charset($conn, "utf8mb4");
+mysqli_report(MYSQLI_REPORT_OFF);
+$conn = @mysqli_connect($host, $username, $password, $database, $port);
+if (!$conn) {
+    error_log('Campus Workshop: MySQL connection failed.');
+    http_response_code(503);
+    exit('Database temporarily unavailable.');
+}
+mysqli_set_charset($conn, 'utf8mb4');
 
-// Chapter 3 and Chapter 5: sessions store the logged-in user.
-session_start();
+$is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+    (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $is_https,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    session_start();
+}
 ?>
