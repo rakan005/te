@@ -1,28 +1,32 @@
-# Railway deployment (PHP + MySQL)
+# Deploy Campus Workshop on Railway
 
-This branch is an isolated deployment branch. The classroom version remains on main.
+Production deployment branch: `deploy-railway`. The coursework on `main` is unchanged.
 
-## Railway project setup
-1. Add a service from GitHub repository `rakan005/te` and choose branch `deploy-railway`.
-2. Add a **MySQL** service in the same Railway project.
-3. On the web service, add the following **reference variables** from MySQL (service name must match):
+## 1. Add the website and MySQL
+1. On Railway, create a project and **Deploy from GitHub repo** `rakan005/te`.
+2. In website service **Settings > Source**, choose branch **deploy-railway**.
+3. Add a MySQL database to the **same project**.
+4. In the website service **Variables**, add these Reference Variables (adjust `MySQL` if you renamed that service):
    - `MYSQLHOST=${{MySQL.MYSQLHOST}}`
    - `MYSQLPORT=${{MySQL.MYSQLPORT}}`
    - `MYSQLUSER=${{MySQL.MYSQLUSER}}`
    - `MYSQLPASSWORD=${{MySQL.MYSQLPASSWORD}}`
    - `MYSQLDATABASE=${{MySQL.MYSQLDATABASE}}`
-4. Railway will use the root Dockerfile and the container will listen on the runtime PORT.
-5. Create a public domain on the web service under Settings > Networking.
+5. To provision an initial organizer securely, additionally set these website service variables:
+   - `INITIAL_ADMIN_EMAIL`: your real organizer email
+   - `INITIAL_ADMIN_NAME`: organizer's name
+   - `INITIAL_ADMIN_PASSWORD`: a long **unique** password of at least 12 characters
+6. Apply staged variable changes and deploy. Railway detects the Dockerfile.
+7. Open website **Settings > Networking**, generate a **public HTTPS domain**.
+8. After the first successful deploy, remove `INITIAL_ADMIN_PASSWORD` from the variables and apply the change. The account remains in MySQL.
 
-## Database setup
-Import `database/production_schema.sql` **once into the MySQL database supplied by Railway**. It creates the five tables and categories, but no accounts with known passwords.
+At startup, the service runs `bin/init_database.php` to create the original five tables and the three subject categories if missing. Existing records are not deleted and demo student credentials are not imported. Then Apache starts.
 
-For initial organizer access, run `php bin/create_organizer.php` in a secure Railway shell with ADMIN_EMAIL, ADMIN_NAME, ADMIN_PASSWORD (at least 12 characters) set, then remove ADMIN_PASSWORD afterwards.
+## 2. First test
+Use your initial organizer email and password at `/admin_login.php` to create a workshop. Then use `/register.php` to create a new student account and register for that workshop.
 
-Add workshops from the organizer dashboard. Students can create accounts from Register.
-
-## Security and limitations
-- **DO NOT import** `database/install.sql` or `upgrade_existing.sql` into public Railway MySQL. They contain classroom/demo credentials.
-- Review before opening to real university users. Current code is coursework and still lacks CSRF tokens, login-rate limiting, and transactional seat reservation.
-- Use test records only until these are hardened. Enable backups and monitor usage/cost.
-- Never commit database passwords to GitHub. Railway Reference Variables pass them privately.
+## Important
+- This is a publicly accessible **educational pilot**, not a production-hardened student service. It still needs CSRF protection, rate limiting, and transactional seat reservations before real student data is collected.
+- Do **not** import `database/install.sql` or `database/upgrade_existing.sql` to Railway: they contain known classroom demo credentials. The production schema is initialized automatically.
+- Avoid sharing any DB or admin passwords in chats or commits. Railway's MySQL service stays private.
+- Review Railway usage and billing settings, and enable MySQL backups.
